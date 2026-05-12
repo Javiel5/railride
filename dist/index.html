@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a14" />
+  <meta name="description" content="Tri-Rail commuter app for MIA ↔ Delray Beach" />
+
+  <!-- PWA iOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RailRide" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
+
+  <!-- PWA -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml" />
+
+  <title>RailRide</title>
+  <script type="module" crossorigin src="./assets/index-VQBbCfNu.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DV1FvQAk.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- HOME SCREEN -->
+    <div id="screen-home" class="screen active">
+
+      <!-- Top bar -->
+      <header class="top-bar">
+        <span class="app-name">RailRide</span>
+        <button id="btn-settings" class="icon-btn" aria-label="Settings">⚙️</button>
+      </header>
+
+      <!-- Direction toggle -->
+      <div class="direction-toggle" role="group" aria-label="Trip direction">
+        <button id="btn-mia-del" class="dir-btn active">MIA → Delray</button>
+        <button id="btn-del-mia" class="dir-btn">Delray → MIA</button>
+      </div>
+
+      <!-- Status message -->
+      <div id="status-msg" class="status-msg hidden"></div>
+
+      <!-- Rain badges -->
+      <div class="rain-row">
+        <div class="rain-badge" id="rain-badge-mia">
+          <div class="rain-station">MIA</div>
+          <div class="rain-pct" id="rain-pct-mia">--</div>
+          <div class="rain-label">% rain</div>
+        </div>
+        <div class="rain-divider">↔</div>
+        <div class="rain-badge" id="rain-badge-del">
+          <div class="rain-station">Delray</div>
+          <div class="rain-pct" id="rain-pct-del">--</div>
+          <div class="rain-label">% rain</div>
+        </div>
+        <div class="rain-weather-note" id="weather-note"></div>
+      </div>
+
+      <!-- Rain warning banner -->
+      <div id="rain-warning" class="rain-warning hidden">
+        <div id="rain-warning-text" class="rain-warning-text"></div>
+        <a
+          id="uber-link"
+          href="https://m.uber.com/ul/?action=setPickup&pickup=my_location"
+          class="uber-btn"
+          target="_blank"
+          rel="noopener"
+        >Get Uber 🚗</a>
+      </div>
+
+      <!-- Leave By card -->
+      <div class="leave-by-card" id="leave-by-card">
+        <div class="leave-by-label">Leave By</div>
+        <div id="leave-by-time" class="leave-by-time">--:--</div>
+        <div id="leave-by-countdown" class="leave-by-countdown">--</div>
+      </div>
+
+      <!-- Next trains -->
+      <div class="section-label">Next Trains</div>
+      <div id="trains-list" class="trains-list">
+        <div class="placeholder-msg">Loading schedule…</div>
+      </div>
+
+      <!-- Start trip -->
+      <button id="btn-start-trip" class="start-trip-btn" disabled>
+        🚆 Start Trip
+      </button>
+      <button id="btn-cancel-trip" class="cancel-trip-btn hidden">
+        Cancel Alert
+      </button>
+
+      <!-- Map toggle -->
+      <button id="btn-toggle-map" class="map-toggle-btn">Show Map 🗺</button>
+
+      <div id="map-container" class="map-container hidden">
+        <div id="map"></div>
+        <div id="map-fallback" class="map-fallback hidden">
+          <svg viewBox="0 0 320 120" xmlns="http://www.w3.org/2000/svg" class="route-svg">
+            <line x1="30" y1="60" x2="290" y2="60" stroke="#4f9cf0" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="30" cy="60" r="10" fill="#4f9cf0"/>
+            <text x="30" y="85" text-anchor="middle" fill="#e8e8f0" font-size="11">MIA</text>
+            <circle cx="290" cy="60" r="10" fill="#4caf7d"/>
+            <text x="290" y="85" text-anchor="middle" fill="#e8e8f0" font-size="11">Delray</text>
+          </svg>
+          <p class="fallback-note">Map unavailable offline</p>
+        </div>
+      </div>
+
+    </div><!-- /screen-home -->
+
+    <!-- SETTINGS SCREEN -->
+    <div id="screen-settings" class="screen hidden">
+      <header class="top-bar">
+        <button id="btn-back" class="icon-btn" aria-label="Back">←</button>
+        <span class="app-name">Settings</span>
+        <span></span>
+      </header>
+
+      <div class="settings-body">
+
+        <div class="setting-group">
+          <label class="setting-label">ntfy Topic</label>
+          <input id="ntfy-topic-input" class="setting-input" type="text"
+            placeholder="railride-yourname-xxxx" autocomplete="off" autocapitalize="none" />
+          <button id="btn-test-ntfy" class="secondary-btn">Test Notification</button>
+          <div class="setting-hint">
+            Install the free <strong>ntfy</strong> app (iOS App Store / Google Play),
+            open it, tap Subscribe, and enter your topic name above.
+            You'll receive alerts on your lock screen even when this app is closed.
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label">
+            Walk buffer: <span id="walk-buffer-val">10</span> min
+          </label>
+          <input id="walk-buffer-slider" class="setting-slider" type="range"
+            min="5" max="20" step="1" value="10" />
+          <div class="slider-ticks"><span>5</span><span>20</span></div>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label">
+            Alert before arrival: <span id="alert-interval-val">5</span> min
+          </label>
+          <input id="alert-interval-slider" class="setting-slider" type="range"
+            min="3" max="8" step="1" value="5" />
+          <div class="slider-ticks"><span>3</span><span>8</span></div>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label">
+            Rain warning threshold: <span id="rain-threshold-val">35</span>%
+          </label>
+          <input id="rain-threshold-slider" class="setting-slider" type="range"
+            min="10" max="80" step="5" value="35" />
+          <div class="slider-ticks"><span>10%</span><span>80%</span></div>
+        </div>
+
+        <div class="setting-group">
+          <button id="btn-clear-cache" class="danger-btn">Clear Schedule Cache</button>
+          <div class="setting-hint">Forces a fresh GTFS download on next load.</div>
+        </div>
+
+      </div>
+    </div><!-- /screen-settings -->
+
+  </div><!-- /app -->
+
+</body>
+</html>

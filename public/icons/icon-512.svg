@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="100" fill="#0f4c75"/>
+  <!-- Train body -->
+  <rect x="86" y="152" width="340" height="242" rx="38" fill="#1b6ca8"/>
+  <!-- Roof curve -->
+  <rect x="116" y="114" width="280" height="58" rx="22" fill="#1b6ca8"/>
+  <!-- Windows -->
+  <rect x="116" y="185" width="118" height="86" rx="18" fill="#a8d8f0"/>
+  <rect x="278" y="185" width="118" height="86" rx="18" fill="#a8d8f0"/>
+  <!-- Door line -->
+  <rect x="228" y="268" width="56" height="126" rx="10" fill="#0f4c75"/>
+  <!-- Wheels -->
+  <circle cx="170" cy="424" r="42" fill="#0a2a3a"/>
+  <circle cx="170" cy="424" r="18" fill="#1b6ca8"/>
+  <circle cx="342" cy="424" r="42" fill="#0a2a3a"/>
+  <circle cx="342" cy="424" r="18" fill="#1b6ca8"/>
+  <!-- Rail -->
+  <rect x="30" y="460" width="452" height="22" rx="10" fill="#0a2a3a"/>
+  <!-- Pantograph -->
+  <line x1="256" y1="114" x2="256" y2="66" stroke="#1b6ca8" stroke-width="10" stroke-linecap="round"/>
+  <line x1="210" y1="66" x2="302" y2="66" stroke="#1b6ca8" stroke-width="10" stroke-linecap="round"/>
+</svg>

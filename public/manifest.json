@@ -1,0 +1,25 @@
+{
+  "name": "RailRide — Tri-Rail Commuter",
+  "short_name": "RailRide",
+  "description": "Tri-Rail schedule, rain warnings, and departure alerts for MIA ↔ Delray Beach commuters",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0a14",
+  "theme_color": "#0a0a14",
+  "categories": ["travel", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
