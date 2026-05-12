@@ -1,11 +1,14 @@
 import JSZip from 'jszip';
 import { getGTFSCache, saveGTFSCache } from './storage.js';
 
-const GTFS_URL = 'http://www.tri-rail.com/GTDF/Current/google_transit.zip';
+const GTFS_URL = 'https://www.tri-rail.com/GTDF/Current/google_transit.zip';
+const GTFS_URL_HTTP = 'http://www.tri-rail.com/GTDF/Current/google_transit.zip';
 
 const CORS_PROXIES = [
   (u) => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
   (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+  (u) => `https://thingproxy.freeboard.io/fetch/${u}`,
 ];
 
 // Fallback stop IDs if name parsing fails
@@ -152,11 +155,16 @@ async function fetchWithTimeout(url, ms = 12000) {
 }
 
 async function fetchGTFSBuffer() {
-  const urls = [GTFS_URL, ...CORS_PROXIES.map(fn => fn(GTFS_URL))];
-  for (const url of urls) {
+  // Try direct HTTPS, then HTTP, then each proxy against both URLs
+  const direct = [GTFS_URL, GTFS_URL_HTTP];
+  const proxied = CORS_PROXIES.flatMap(fn => [fn(GTFS_URL), fn(GTFS_URL_HTTP)]);
+  for (const url of [...direct, ...proxied]) {
     try {
       const res = await fetchWithTimeout(url, 20000);
-      if (res.ok) return await res.arrayBuffer();
+      if (res.ok) {
+        const buf = await res.arrayBuffer();
+        if (buf.byteLength > 1000) return buf; // sanity-check not an error page
+      }
     } catch {
       // try next
     }

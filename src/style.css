@@ -45,7 +45,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 16px 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px 12px;
   position: sticky;
   top: 0;
   z-index: 10;
@@ -64,10 +64,10 @@ html, body {
   cursor: pointer;
   font-size: 1.3rem;
   color: var(--text);
-  padding: 8px;
+  padding: 10px;
   border-radius: var(--radius-sm);
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 52px;
+  min-height: 52px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -206,11 +206,9 @@ html, body {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 14px 16px;
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  grid-template-rows: auto auto;
+  display: flex;
   align-items: center;
-  gap: 2px 12px;
+  gap: 12px;
   cursor: pointer;
   transition: border-color .15s, background .15s;
   min-height: 72px;
@@ -221,21 +219,29 @@ html, body {
 }
 .train-card:active { background: var(--bg-card-2); }
 
-.train-depart { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; grid-column: 1; grid-row: 1; }
-.train-arrive { font-size: 0.8rem; color: var(--text-dim); grid-column: 1; grid-row: 2; }
+.train-times {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.train-time-block { display: flex; flex-direction: column; gap: 1px; }
+.train-time-label { font-size: 0.65rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
+.train-depart { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.train-arrive { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--success); }
+.train-time-arrow { color: var(--text-dim); font-size: 1rem; padding: 0 2px; margin-top: 14px; }
+
 .train-delay {
-  grid-column: 2; grid-row: 1 / 3;
   background: var(--warning);
   color: #000;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  padding: 4px 8px;
+  padding: 3px 8px;
   border-radius: 20px;
   white-space: nowrap;
 }
 .train-delay.hidden { display: none; }
 .train-countdown {
-  grid-column: 3; grid-row: 1 / 3;
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
   color: var(--text-dim);
@@ -244,6 +250,21 @@ html, body {
   min-width: 58px;
 }
 .train-countdown.imminent { color: var(--warning); font-weight: 700; }
+
+.refresh-btn {
+  margin: 4px 0 0;
+  width: 100%;
+  padding: 12px;
+  background: var(--bg-card-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 48px;
+}
+.refresh-btn:active { opacity: 0.8; }
 
 /* ── Start Trip button ───────────────────────────────────────────────────── */
 .start-trip-btn {

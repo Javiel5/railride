@@ -7,9 +7,9 @@ import {
 } from './lib/storage.js';
 
 import {
-  loadGTFS, getNextDepartures, getStopIds, getRouteShape, getStationCoords,
+  loadGTFS, getNextDepartures,
   countdownMs, formatCountdown, isImminent,
-  minutesToDisplay, getCurrentETMinutes,
+  minutesToDisplay,
   etTimeToUTCDate, fetchRealtimeDelays,
 } from './lib/gtfs.js';
 
@@ -20,16 +20,17 @@ import { initMap, startGPS, stopGPS, invalidateMapSize } from './lib/map.js';
 // ── App state ─────────────────────────────────────────────────────────────────
 
 const state = {
-  direction:    'MIA_TO_DEL',
-  trains:       [],       // next departures array
-  delays:       {},       // { tripId: delayMinutes }
-  selectedIdx:  0,
-  weather:      { mia: null, del: null },
-  mapExpanded:  false,
-  tripActive:   false,
-  gtfsCache:    null,
-  settings:     { ...DEFAULT_SETTINGS },
-  rainNotified: false,
+  direction:      'MIA_TO_DEL',
+  trains:         [],
+  delays:         {},
+  selectedIdx:    0,
+  weather:        { mia: null, del: null },
+  mapExpanded:    false,
+  mapInitialized: false,
+  tripActive:     false,
+  gtfsCache:      null,
+  settings:       { ...DEFAULT_SETTINGS },
+  rainNotified:   false,
   leaveByNotified: false,
 };
 
@@ -61,14 +62,16 @@ async function init() {
       refreshTrains();
     } else {
       setStatus('Schedule unavailable — check connection', true);
-      document.getElementById('trains-list').innerHTML =
-        '<div class="placeholder-msg">Schedule unavailable.<br>Pull to refresh or check your connection.</div>';
+      document.getElementById('trains-list').innerHTML = `
+        <div class="placeholder-msg">Schedule unavailable.<br>Check your connection and try again.</div>
+        <button class="refresh-btn" id="btn-refresh-inline">Refresh Schedule</button>
+      `;
+      document.getElementById('btn-refresh-inline')?.addEventListener('click', () => {
+        clearGTFSCache();
+        location.reload();
+      });
+      document.getElementById('leave-by-card').classList.add('hidden');
     }
-  }
-
-  // Init map (non-blocking)
-  if (state.gtfsCache) {
-    try { initMap(state.gtfsCache); } catch { /* map optional */ }
   }
 
   // Weather (non-blocking)
@@ -104,8 +107,16 @@ function refreshTrains() {
 function renderTrains() {
   const list = document.getElementById('trains-list');
   if (!state.trains.length) {
-    list.innerHTML = '<div class="placeholder-msg">No more trains today in this direction.</div>';
+    list.innerHTML = `
+      <div class="placeholder-msg">No more trains today in this direction.</div>
+      <button class="refresh-btn" id="btn-refresh-inline">Refresh Schedule</button>
+    `;
+    document.getElementById('btn-refresh-inline')?.addEventListener('click', () => {
+      clearGTFSCache();
+      location.reload();
+    });
     document.getElementById('btn-start-trip').disabled = true;
+    renderLeaveBy();
     return;
   }
 
@@ -114,17 +125,23 @@ function renderTrains() {
     const delay = (state.delays[t.tripId] ?? 0);
     const adjDep = minutesToDisplay(t.departureMinutes + delay);
     const adjArr = minutesToDisplay(t.arrivalMinutes + delay);
-    const depTimeStr = delay > 0
-      ? addMinutesToTimeStr(t.departureTime, delay)
-      : t.departureTime;
 
     const card = document.createElement('div');
     card.className = `train-card${i === state.selectedIdx ? ' selected' : ''}`;
     card.dataset.idx = i;
     card.innerHTML = `
-      <div class="train-depart">${adjDep}</div>
-      <div class="train-arrive">Arrives ${adjArr}</div>
-      <div class="train-delay${delay > 0 ? '' : ' hidden'}">+${delay} min</div>
+      <div class="train-times">
+        <div class="train-time-block">
+          <div class="train-time-label">Departs</div>
+          <div class="train-depart">${adjDep}</div>
+        </div>
+        <div class="train-time-arrow">→</div>
+        <div class="train-time-block">
+          <div class="train-time-label">Arrives</div>
+          <div class="train-arrive">${adjArr}</div>
+        </div>
+      </div>
+      <div class="train-delay${delay > 0 ? '' : ' hidden'}">+${delay} min delay</div>
       <div class="train-countdown" id="train-cd-${i}">…</div>
     `;
     card.addEventListener('click', () => selectTrain(i));
@@ -146,12 +163,14 @@ function selectTrain(idx) {
 }
 
 function renderLeaveBy() {
+  const card = document.getElementById('leave-by-card');
   const t = state.trains[state.selectedIdx];
   if (!t) {
-    document.getElementById('leave-by-time').textContent = '--:--';
-    document.getElementById('leave-by-countdown').textContent = '--';
+    card.classList.add('hidden');
     return;
   }
+  card.classList.remove('hidden');
+
   const delay = state.delays[t.tripId] ?? 0;
   const lbMs = countdownMs(t.departureTime) + delay * 60_000
                - state.settings.walkBuffer * 60_000;
@@ -355,7 +374,7 @@ async function cancelTrip() {
   document.getElementById('delay-update-banner')?.remove();
 }
 
-async function rescheduleAlert(extraDelayMin) {
+async function rescheduleAlert(_extraDelayMin) {
   const active = getActiveTrip();
   const t = state.trains[state.selectedIdx];
   if (!active || !t || !state.settings.ntfyTopic) return;
@@ -501,14 +520,23 @@ function bindEvents() {
   document.getElementById('btn-start-trip').addEventListener('click', startTrip);
   document.getElementById('btn-cancel-trip').addEventListener('click', cancelTrip);
 
-  // Map toggle
+  // Map toggle — lazy-init on first open so Leaflet can measure a visible container
   document.getElementById('btn-toggle-map').addEventListener('click', () => {
     state.mapExpanded = !state.mapExpanded;
     const container = document.getElementById('map-container');
     container.classList.toggle('hidden', !state.mapExpanded);
     document.getElementById('btn-toggle-map').textContent =
       state.mapExpanded ? 'Hide Map 🗺' : 'Show Map 🗺';
-    if (state.mapExpanded) invalidateMapSize();
+    if (state.mapExpanded) {
+      if (!state.mapInitialized) {
+        state.mapInitialized = true;
+        if (state.gtfsCache) {
+          try { initMap(state.gtfsCache); } catch { /* map optional */ }
+        }
+      } else {
+        invalidateMapSize();
+      }
+    }
   });
 
   // Settings sliders — live preview
@@ -550,15 +578,6 @@ function registerSW() {
   }
 }
 
-// ── Utilities ─────────────────────────────────────────────────────────────────
-
-function addMinutesToTimeStr(timeStr, minutes) {
-  const [h, m, s] = timeStr.split(':').map(Number);
-  const total = h * 60 + m + minutes;
-  const nh = Math.floor(total / 60);
-  const nm = total % 60;
-  return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 
